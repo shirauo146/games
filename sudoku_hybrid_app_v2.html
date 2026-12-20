@@ -1,0 +1,1869 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ナンプレ ハイブリッド版 v2（アプリプレイ＆A4印刷）</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background: #eef2f6;
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+    color: #111827;
+  }
+
+  /* ===== トップナビゲーション（印刷時非表示） ===== */
+  .top-nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: #1e293b;
+    color: #f8fafc;
+    padding: 10px 16px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  }
+
+  .nav-inner {
+    max-width: 980px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: bold;
+    font-size: 15px;
+  }
+
+  .brand-tag {
+    font-size: 11px;
+    font-weight: normal;
+    background: #334155;
+    color: #cbd5e1;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  .mode-tabs {
+    display: flex;
+    background: #0f172a;
+    padding: 3px;
+    border-radius: 8px;
+    gap: 4px;
+  }
+
+  .tab-btn {
+    padding: 7px 16px;
+    font-size: 13.5px;
+    font-weight: bold;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: #94a3b8;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .tab-btn:hover {
+    color: #f8fafc;
+  }
+
+  .tab-btn.active {
+    background: #2563eb;
+    color: #ffffff;
+  }
+
+  /* ===== モード表示切替 ===== */
+  .view-section {
+    display: none;
+  }
+  .view-section.active {
+    display: block;
+  }
+
+  /* =========================================================
+     1. アプリプレイモード（メモ欄なし・盤面集中UI）
+     ========================================================= */
+  .play-wrapper {
+    max-width: 820px;
+    margin: 20px auto 48px;
+    padding: 0 14px;
+  }
+
+  .play-card {
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+    padding: 18px 20px 24px;
+  }
+
+  .play-header-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #e2e8f0;
+    margin-bottom: 18px;
+  }
+
+  .new-game-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .new-game-controls select {
+    padding: 7px 10px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    font-size: 13.5px;
+    font-weight: bold;
+    background: #f8fafc;
+    color: #0f172a;
+  }
+
+  .btn {
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: bold;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s, opacity 0.15s;
+  }
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-primary { background: #2563eb; color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+
+  .btn-secondary { background: #e2e8f0; color: #1e293b; }
+  .btn-secondary:hover:not(:disabled) { background: #cbd5e1; }
+
+  .btn-success { background: #059669; color: #fff; }
+  .btn-success:hover:not(:disabled) { background: #047857; }
+
+  .btn-outline {
+    background: #ffffff;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+  }
+  .btn-outline:hover:not(:disabled) { background: #f1f5f9; }
+  .btn-outline.is-on {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border-color: #93c5fd;
+  }
+
+  .play-status-strip {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+    font-size: 13.5px;
+  }
+
+  .game-info-badges {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .diff-pill {
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-weight: bold;
+    font-size: 12px;
+    background: #e2e8f0;
+    color: #1e293b;
+  }
+
+  .timer-box {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-variant-numeric: tabular-nums;
+    font-weight: bold;
+    color: #334155;
+    background: #f1f5f9;
+    padding: 4px 10px;
+    border-radius: 6px;
+  }
+
+  .timer-toggle {
+    background: none;
+    border: none;
+    color: #2563eb;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+    padding: 0 2px;
+  }
+  .timer-toggle:disabled {
+    color: #94a3b8;
+    cursor: not-allowed;
+  }
+
+  .play-main-area {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  /* インタラクティブ盤面 */
+  .board-container {
+    position: relative;
+  }
+
+  table.play-board {
+    border-collapse: collapse;
+    border: 3px solid #0f172a;
+    table-layout: fixed;
+    user-select: none;
+    background: #ffffff;
+  }
+
+  table.play-board td {
+    width: 48px;
+    height: 48px;
+    border: 1px solid #94a3b8;
+    text-align: center;
+    vertical-align: middle;
+    font-size: 23px;
+    cursor: pointer;
+    padding: 0;
+    transition: background-color 0.08s;
+  }
+
+  table.play-board td:nth-child(3),
+  table.play-board td:nth-child(6) {
+    border-right: 2.5px solid #0f172a;
+  }
+
+  table.play-board tr:nth-child(3) td,
+  table.play-board tr:nth-child(6) td {
+    border-bottom: 2.5px solid #0f172a;
+  }
+
+  /* セル状態別カラー */
+  table.play-board td.given {
+    font-weight: bold;
+    color: #0f172a;
+    background-color: #f8fafc;
+  }
+
+  table.play-board td.user-input {
+    font-weight: bold;
+    color: #2563eb;
+  }
+
+  table.play-board td.peer-highlight {
+    background-color: #f1f5f9;
+  }
+
+  table.play-board td.same-num {
+    background-color: #dbeafe;
+  }
+
+  table.play-board td.selected {
+    background-color: #bfdbfe !important;
+    outline: 2px solid #2563eb;
+    outline-offset: -2px;
+  }
+
+  table.play-board td.conflict {
+    background-color: #fee2e2 !important;
+    color: #dc2626 !important;
+  }
+
+  table.play-board td.wrong-check {
+    background-color: #fef3c7 !important;
+    color: #d97706 !important;
+  }
+
+  .pause-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(248, 250, 252, 0.96);
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    border: 3px solid #0f172a;
+    font-weight: bold;
+    font-size: 16px;
+    color: #334155;
+  }
+  .pause-overlay.visible {
+    display: flex;
+  }
+
+  /* 操作パッド（メモ機能なしのシンプル数字入力） */
+  .keypad-panel {
+    width: 240px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .numpad-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .num-btn {
+    height: 52px;
+    font-size: 21px;
+    font-weight: bold;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #0f172a;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.1;
+    transition: all 0.1s;
+  }
+
+  .num-btn:hover:not(:disabled) {
+    background: #f1f5f9;
+    border-color: #94a3b8;
+  }
+
+  .num-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .num-btn.active-digit {
+    background: #2563eb;
+    color: #ffffff;
+    border-color: #1d4ed8;
+  }
+
+  .num-btn.completed-digit {
+    opacity: 0.4;
+  }
+
+  .num-rem {
+    font-size: 10px;
+    font-weight: normal;
+    opacity: 0.75;
+    margin-top: 2px;
+  }
+
+  .tool-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .assist-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-top: 6px;
+    border-top: 1px solid #e2e8f0;
+  }
+
+  .assist-row .btn-outline {
+    text-align: left;
+    font-size: 12.5px;
+    padding: 7px 10px;
+  }
+
+  .play-message {
+    margin-top: 14px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: bold;
+    text-align: center;
+    display: none;
+  }
+  .play-message.info {
+    display: block;
+    background: #eff6ff;
+    color: #1e40af;
+    border: 1px solid #bfdbfe;
+  }
+  .play-message.success {
+    display: block;
+    background: #ecfdf5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
+  }
+  .play-message.warn {
+    display: block;
+    background: #fffbeb;
+    color: #92400e;
+    border: 1px solid #fde68a;
+  }
+
+  .print-bridge-bar {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px dashed #cbd5e1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 12.5px;
+    color: #475569;
+  }
+
+  @media screen and (max-width: 600px) {
+    table.play-board td {
+      width: 38px;
+      height: 38px;
+      font-size: 19px;
+    }
+    .keypad-panel {
+      width: 100%;
+      max-width: 342px;
+    }
+    .num-btn {
+      height: 46px;
+    }
+  }
+
+  /* =========================================================
+     2. 印刷モード（紙書き込み用メモ欄＋別紙解答付き）
+     ========================================================= */
+  .print-control-panel {
+    background: #334155;
+    color: #f8fafc;
+    padding: 14px 16px;
+    border-bottom: 1px solid #475569;
+  }
+
+  .print-panel-inner {
+    max-width: 980px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .controls-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 10px 14px;
+    align-items: end;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .field label {
+    font-size: 11px;
+    color: #cbd5e1;
+    font-weight: bold;
+  }
+
+  .field select,
+  .field input[type="text"],
+  .field input[type="number"] {
+    padding: 7px 9px;
+    border-radius: 5px;
+    border: 1px solid #64748b;
+    background: #0f172a;
+    color: #f8fafc;
+    font-size: 13px;
+    width: 100%;
+  }
+
+  .print-actions-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-top: 8px;
+    border-top: 1px solid #475569;
+  }
+
+  .status-text {
+    font-size: 12.5px;
+    color: #cbd5e1;
+  }
+
+  .btn-group {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  #preview-area {
+    padding: 20px 12px 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+
+  /* ===== A4用紙シート ===== */
+  .sheet {
+    width: 210mm;
+    height: 297mm;
+    padding: 12mm;
+    background: #fff;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    color: #111;
+  }
+
+  .sheet.page-break {
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .sheet-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 2px solid #111;
+    padding-bottom: 3.5mm;
+    margin-bottom: 5mm;
+    flex-shrink: 0;
+  }
+
+  .sheet-header h1 {
+    margin: 0;
+    font-size: 16.5pt;
+    letter-spacing: 0.06em;
+    line-height: 1.2;
+  }
+
+  .sheet-header .meta {
+    font-size: 9.5pt;
+    color: #374151;
+    text-align: right;
+  }
+
+  .sheet-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .sheet-footer {
+    margin-top: 4mm;
+    padding-top: 2mm;
+    border-top: 0.6px solid #d1d5db;
+    display: flex;
+    justify-content: space-between;
+    font-size: 8.5pt;
+    color: #4b5563;
+    flex-shrink: 0;
+  }
+
+  .badge {
+    font-size: 9pt;
+    font-weight: bold;
+    padding: 1.5px 8px;
+    border: 1px solid #111;
+    border-radius: 3px;
+    display: inline-block;
+  }
+  .badge.easy { background: #f3f4f6; }
+  .badge.medium { background: #e5e7eb; }
+  .badge.hard { background: #1f2937; color: #fff; }
+
+  table.sudoku {
+    border-collapse: collapse;
+    border: 2.2px solid #111;
+    table-layout: fixed;
+    flex-shrink: 0;
+  }
+
+  table.sudoku td {
+    border: 0.6px solid #6b7280;
+    text-align: center;
+    vertical-align: middle;
+    font-weight: bold;
+    padding: 0;
+    line-height: 1;
+    color: #111;
+  }
+
+  table.sudoku td:nth-child(3),
+  table.sudoku td:nth-child(6) {
+    border-right: 2px solid #111;
+  }
+
+  table.sudoku tr:nth-child(3) td,
+  table.sudoku tr:nth-child(6) td {
+    border-bottom: 2px solid #111;
+  }
+
+  table.sudoku.answer td.given {
+    color: #111;
+    font-weight: bold;
+  }
+
+  table.sudoku.answer td.solved {
+    color: #4b5563;
+    font-weight: normal;
+    background-color: #f3f4f6;
+  }
+
+  .memo-area {
+    border: 1px solid #9ca3af;
+    border-radius: 4px;
+    padding: 3mm;
+    background-image: radial-gradient(#cbd5e1 0.75px, transparent 0.75px);
+    background-size: 4.5mm 4.5mm;
+  }
+
+  .memo-label {
+    display: inline-block;
+    background: #fff;
+    padding: 0 5px;
+    font-size: 8.5pt;
+    color: #4b5563;
+  }
+
+  /* 印刷レイアウト1：1問大型版 */
+  .layout-1 {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    height: 100%;
+    padding: 2mm 0;
+  }
+  .layout-1 .puzzle-top {
+    width: 144mm;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 3mm;
+  }
+  .layout-1 .q-num { font-size: 16pt; font-weight: bold; }
+  .layout-1 table.sudoku { border-width: 2.6px; }
+  .layout-1 table.sudoku td { width: 16mm; height: 16mm; font-size: 24pt; }
+  .layout-1 .memo-area { width: 144mm; height: 62mm; margin-top: 6mm; }
+  .layout-1 .time-line {
+    width: 144mm;
+    margin-top: 3mm;
+    text-align: right;
+    font-size: 10pt;
+    color: #374151;
+  }
+
+  /* 印刷レイアウト2：2問じっくり版 */
+  .layout-2 {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    height: 100%;
+    gap: 8mm;
+  }
+  .layout-2 .puzzle-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: stretch;
+    gap: 8mm;
+  }
+  .layout-2 .puzzle-row.has-divider {
+    border-bottom: 1px dashed #9ca3af;
+    padding-bottom: 8mm;
+  }
+  .layout-2 table.sudoku { border-width: 2.4px; }
+  .layout-2 table.sudoku td { width: 11.2mm; height: 11.2mm; font-size: 17pt; }
+  .layout-2 .side-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .layout-2 .puzzle-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1.5px solid #111;
+    padding-bottom: 2mm;
+    margin-bottom: 3mm;
+  }
+  .layout-2 .q-num { font-size: 14pt; font-weight: bold; }
+  .layout-2 .memo-area { flex: 1; }
+  .layout-2 .time-box {
+    margin-top: 2.5mm;
+    font-size: 9pt;
+    text-align: right;
+    color: #374151;
+  }
+
+  /* 印刷レイアウト4：4問標準版 */
+  .layout-4 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 8mm 10mm;
+    height: 100%;
+    align-items: center;
+    justify-items: center;
+  }
+  .layout-4 .puzzle-box {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .layout-4 .puzzle-title {
+    width: 75.6mm;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2mm;
+    font-size: 11pt;
+    font-weight: bold;
+  }
+  .layout-4 table.sudoku td { width: 8.4mm; height: 8.4mm; font-size: 13.5pt; }
+  .layout-4 .memo-line {
+    width: 75.6mm;
+    margin-top: 2.5mm;
+    font-size: 8pt;
+    color: #4b5563;
+    border-bottom: 1px dashed #9ca3af;
+    padding-bottom: 1.5mm;
+  }
+
+  @media screen and (max-width: 840px) {
+    #preview-area {
+      align-items: flex-start;
+      overflow-x: auto;
+    }
+  }
+
+  /* ===== 印刷専用メディアクエリ（常に印刷シートのみをA4出力） ===== */
+  @media print {
+    body {
+      background: none !important;
+    }
+    .top-nav,
+    #play-view,
+    .print-control-panel {
+      display: none !important;
+    }
+    #print-view {
+      display: block !important;
+    }
+    #preview-area {
+      padding: 0 !important;
+      gap: 0 !important;
+      display: block !important;
+    }
+    /* BUG-05修正：297mm - 24mm = 273mm に対し安全マージンを取り白紙ページを防止 */
+    .sheet {
+      width: auto;
+      height: 271.5mm;
+      margin: 0;
+      padding: 0;
+      box-shadow: none;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header class="top-nav">
+  <div class="nav-inner">
+    <div class="brand">
+      <span>ナンプレ ハイブリッド</span>
+      <span class="brand-tag">v2・プレイ＆A4印刷・唯一解保証</span>
+    </div>
+    <nav class="mode-tabs" role="tablist">
+      <button class="tab-btn active" id="tab-play" role="tab" aria-selected="true" aria-controls="play-view">アプリで遊ぶ（メモ欄なし）</button>
+      <button class="tab-btn" id="tab-print" role="tab" aria-selected="false" aria-controls="print-view">まとめてA4印刷（メモ欄付き）</button>
+    </nav>
+  </div>
+</header>
+
+<!-- =========================================================
+     ビュー1：アプリプレイモード（紙メモ併用向けに盤面のみ集中表示）
+     ========================================================= -->
+<section id="play-view" class="view-section active" role="tabpanel" aria-labelledby="tab-play">
+  <div class="play-wrapper">
+    <div class="play-card">
+      <div class="play-header-bar">
+        <div class="new-game-controls">
+          <select id="play-diff-select" aria-label="難易度">
+            <option value="easy">初級</option>
+            <option value="medium" selected>中級</option>
+            <option value="hard">上級</option>
+          </select>
+          <button class="btn btn-primary" id="btn-new-game">新しい問題</button>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-secondary" id="btn-undo" disabled>1手戻す</button>
+          <button class="btn btn-secondary" id="btn-reset-board">最初から</button>
+          <button class="btn btn-success" id="btn-check">答え合わせ</button>
+        </div>
+      </div>
+
+      <div class="play-status-strip">
+        <div class="game-info-badges">
+          <span class="diff-pill" id="play-diff-badge">中級</span>
+          <span id="play-remaining-text" style="color:#475569; font-weight:bold;">残り 0 マス</span>
+        </div>
+        <div class="timer-box">
+          <span id="play-timer">00:00</span>
+          <button class="timer-toggle" id="btn-pause">一時停止</button>
+        </div>
+      </div>
+
+      <div class="play-main-area">
+        <div class="board-container">
+          <table class="play-board" id="play-board"></table>
+          <div class="pause-overlay" id="pause-overlay">
+            <span>一時停止中</span>
+            <button class="btn btn-primary" id="btn-resume">再開する</button>
+          </div>
+        </div>
+
+        <div class="keypad-panel">
+          <div class="numpad-grid" id="numpad-grid"></div>
+
+          <div class="tool-row">
+            <button class="btn btn-secondary" id="btn-erase">消す</button>
+            <button class="btn btn-outline" id="btn-lock-mode" title="オンにすると数字を先に選んで連続タップで入力できます">連続入力: OFF</button>
+          </div>
+
+          <div class="assist-row">
+            <button class="btn btn-outline is-on" id="btn-toggle-conflict">重複エラー赤表示: ON</button>
+            <button class="btn btn-outline is-on" id="btn-toggle-same">同じ数字の強調: ON</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="play-message" id="play-message"></div>
+
+      <div class="print-bridge-bar">
+        <span>※紙でじっくり解きたくなった時は、現在の問題をメモ欄＆別紙解答付きで印刷できます。</span>
+        <button class="btn btn-outline" id="btn-print-current">この問題をA4で印刷する</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     ビュー2：A4印刷モード（メモ欄＋別紙解答付き）
+     ========================================================= -->
+<section id="print-view" class="view-section" role="tabpanel" aria-labelledby="tab-print">
+  <div class="print-control-panel">
+    <div class="print-panel-inner">
+      <div class="controls-grid">
+        <div class="field">
+          <label for="layout-select">1枚あたりの問題数</label>
+          <select id="layout-select">
+            <option value="1">1問（大型・じっくり難問向け）</option>
+            <option value="2" selected>2問（バランス型・メモ欄付き）</option>
+            <option value="4">4問（2×2・標準コンパクト）</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="difficulty-select">難易度設定</label>
+          <select id="difficulty-select">
+            <option value="easy">初級のみ</option>
+            <option value="medium">中級のみ</option>
+            <option value="hard">上級のみ</option>
+            <option value="mix_em">ミックス（初級＋中級）</option>
+            <option value="mix_mh" selected>ミックス（中級＋上級）</option>
+            <option value="mix_all">全難易度バランス</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="sheets-input">問題用紙の枚数（1〜10枚）</label>
+          <input type="number" id="sheets-input" min="1" max="10" value="2">
+        </div>
+
+        <div class="field">
+          <label for="answer-mode">別紙解答の出力</label>
+          <select id="answer-mode">
+            <option value="same" selected>付ける（問題と同じサイズ）</option>
+            <option value="compact4">付ける（1枚4問にまとめて節約）</option>
+            <option value="none">付けない（問題のみ）</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="title-input">ヘッダータイトル（任意）</label>
+          <input type="text" id="title-input" value="ナンプレ問題集" maxlength="30">
+        </div>
+      </div>
+
+      <div class="print-actions-bar">
+        <div class="status-text" id="status-text">準備完了</div>
+        <div class="btn-group">
+          <button class="btn btn-secondary" id="btn-load-current-to-print">プレイ中の問題を1問版でセット</button>
+          <button class="btn btn-primary" id="btn-generate">新規一括生成</button>
+          <button class="btn btn-success" id="btn-print-sheets">A4で印刷する</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main id="preview-area"></main>
+</section>
+
+<script>
+// =========================================================
+// 高速ビットマスク方式・唯一解保証ナンプレ生成エンジン
+// =========================================================
+const FULL_MASK = 0x3FE; // bits 1..9
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function generateCompleteBoard() {
+  const board = new Int8Array(81);
+  const rowMask = new Int32Array(9);
+  const colMask = new Int32Array(9);
+  const boxMask = new Int32Array(9);
+
+  function fill(idx) {
+    if (idx === 81) return true;
+    const r = (idx / 9) | 0;
+    const c = idx % 9;
+    const b = ((r / 3) | 0) * 3 + ((c / 3) | 0);
+    const used = rowMask[r] | colMask[c] | boxMask[b];
+    const nums = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+
+    for (let i = 0; i < 9; i++) {
+      const n = nums[i];
+      const bit = 1 << n;
+      if ((used & bit) === 0) {
+        board[idx] = n;
+        rowMask[r] |= bit;
+        colMask[c] |= bit;
+        boxMask[b] |= bit;
+        if (fill(idx + 1)) return true;
+        board[idx] = 0;
+        rowMask[r] ^= bit;
+        colMask[c] ^= bit;
+        boxMask[b] ^= bit;
+      }
+    }
+    return false;
+  }
+
+  fill(0);
+  return board;
+}
+
+function countSolutions(puzzle, limit = 2) {
+  const board = new Int8Array(puzzle);
+  const rowMask = new Int32Array(9);
+  const colMask = new Int32Array(9);
+  const boxMask = new Int32Array(9);
+  const empties = [];
+
+  for (let idx = 0; idx < 81; idx++) {
+    const val = board[idx];
+    if (val === 0) {
+      empties.push(idx);
+    } else {
+      const r = (idx / 9) | 0;
+      const c = idx % 9;
+      const b = ((r / 3) | 0) * 3 + ((c / 3) | 0);
+      const bit = 1 << val;
+      if ((rowMask[r] & bit) || (colMask[c] & bit) || (boxMask[b] & bit)) {
+        return 0;
+      }
+      rowMask[r] |= bit;
+      colMask[c] |= bit;
+      boxMask[b] |= bit;
+    }
+  }
+
+  let solutions = 0;
+
+  function solve(remaining) {
+    if (remaining === 0) {
+      solutions++;
+      return;
+    }
+    let bestPos = -1;
+    let bestMask = 0;
+    let minOpts = 10;
+
+    for (let i = 0; i < empties.length; i++) {
+      const idx = empties[i];
+      if (board[idx] !== 0) continue;
+      const r = (idx / 9) | 0;
+      const c = idx % 9;
+      const b = ((r / 3) | 0) * 3 + ((c / 3) | 0);
+      const avail = (~(rowMask[r] | colMask[c] | boxMask[b])) & FULL_MASK;
+      if (avail === 0) return;
+
+      let m = avail, cnt = 0;
+      while (m) { m &= m - 1; cnt++; }
+
+      if (cnt < minOpts) {
+        minOpts = cnt;
+        bestPos = idx;
+        bestMask = avail;
+        if (cnt === 1) break;
+      }
+    }
+
+    const r = (bestPos / 9) | 0;
+    const c = bestPos % 9;
+    const b = ((r / 3) | 0) * 3 + ((c / 3) | 0);
+
+    for (let n = 1; n <= 9; n++) {
+      const bit = 1 << n;
+      if (bestMask & bit) {
+        board[bestPos] = n;
+        rowMask[r] |= bit;
+        colMask[c] |= bit;
+        boxMask[b] |= bit;
+
+        solve(remaining - 1);
+
+        board[bestPos] = 0;
+        rowMask[r] ^= bit;
+        colMask[c] ^= bit;
+        boxMask[b] ^= bit;
+
+        if (solutions >= limit) return;
+      }
+    }
+  }
+
+  solve(empties.length);
+  return solutions;
+}
+
+function generateSudoku(difficultyKey) {
+  const clueRanges = {
+    easy:   [40, 44],
+    medium: [31, 35],
+    hard:   [25, 28]
+  };
+  const [minC, maxC] = clueRanges[difficultyKey] || [32, 36];
+  const targetClues = minC + Math.floor(Math.random() * (maxC - minC + 1));
+
+  const solution = generateCompleteBoard();
+  const puzzle = new Int8Array(solution);
+  const cells = shuffle([...Array(81).keys()]);
+  let currentClues = 81;
+
+  for (let i = 0; i < 81; i++) {
+    if (currentClues <= targetClues) break;
+    const idx = cells[i];
+    const backup = puzzle[idx];
+    puzzle[idx] = 0;
+
+    if (countSolutions(puzzle, 2) !== 1) {
+      puzzle[idx] = backup;
+    } else {
+      currentClues--;
+    }
+  }
+
+  return { puzzle, solution };
+}
+
+const DIFF_META = {
+  easy:   { label: '初級', cls: 'easy' },
+  medium: { label: '中級', cls: 'medium' },
+  hard:   { label: '上級', cls: 'hard' }
+};
+
+// =========================================================
+// タブ切り替え制御 & 印刷プレビュー状態管理（BUG-01対策）
+// =========================================================
+const tabPlayBtn = document.getElementById('tab-play');
+const tabPrintBtn = document.getElementById('tab-print');
+const playView = document.getElementById('play-view');
+const printView = document.getElementById('print-view');
+
+// 印刷タブのプレビュー状態を保持し、プレイ側からの一時印刷で消えないようにする
+let printTabState = null; // { puzzles, perPage, answerMode, serialId }
+let isTempPlayPrintActive = false;
+
+function switchTab(mode) {
+  if (mode === 'play') {
+    tabPlayBtn.classList.add('active');
+    tabPlayBtn.setAttribute('aria-selected', 'true');
+    tabPrintBtn.classList.remove('active');
+    tabPrintBtn.setAttribute('aria-selected', 'false');
+    playView.classList.add('active');
+    printView.classList.remove('active');
+  } else {
+    tabPrintBtn.classList.add('active');
+    tabPrintBtn.setAttribute('aria-selected', 'true');
+    tabPlayBtn.classList.remove('active');
+    tabPlayBtn.setAttribute('aria-selected', 'false');
+    printView.classList.add('active');
+    playView.classList.remove('active');
+
+    // 印刷タブを初めて開いた時は設定通りに一括生成し、
+    // プレイ側からの一時印刷後なら元の印刷プレビューを復元する
+    if (!printTabState) {
+      generateBatchPrintSheets();
+    } else if (isTempPlayPrintActive) {
+      restorePrintTabPreview();
+    }
+  }
+}
+
+tabPlayBtn.addEventListener('click', () => switchTab('play'));
+tabPrintBtn.addEventListener('click', () => switchTab('print'));
+
+// =========================================================
+// 1. アプリプレイモード ロジック（メモ欄なし・快適入力）
+// =========================================================
+const gameState = {
+  puzzle: new Int8Array(81),
+  solution: new Int8Array(81),
+  grid: new Int8Array(81),
+  diff: 'medium',
+  selected: -1,
+  lockMode: false,
+  lockedDigit: null,
+  showConflicts: true,
+  highlightSame: true,
+  wrongHighlights: new Set(),
+  history: [],
+  timerSec: 0,
+  paused: false,
+  completed: false
+};
+
+let timerInterval = null;
+
+function formatTime(sec) {
+  const m = String(Math.floor(sec / 60)).padStart(2, '0');
+  const s = String(sec % 60).padStart(2, '0');
+  return `${m}:${s}`;
+}
+
+function startTimer() {
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    if (!gameState.paused && !gameState.completed && playView.classList.contains('active')) {
+      gameState.timerSec++;
+      document.getElementById('play-timer').textContent = formatTime(gameState.timerSec);
+    }
+  }, 1000);
+}
+
+function showPlayMessage(text, type) {
+  const el = document.getElementById('play-message');
+  if (!text) {
+    el.className = 'play-message';
+    el.textContent = '';
+    return;
+  }
+  el.className = `play-message ${type}`;
+  el.textContent = text;
+}
+
+function hasUserProgress() {
+  for (let i = 0; i < 81; i++) {
+    if (gameState.puzzle[i] === 0 && gameState.grid[i] !== 0) return true;
+  }
+  return false;
+}
+
+function findConflicts(grid) {
+  const conflicts = new Set();
+  for (let i = 0; i < 81; i++) {
+    const val = grid[i];
+    if (val === 0) continue;
+    const r = (i / 9) | 0;
+    const c = i % 9;
+    const br = ((r / 3) | 0) * 3;
+    const bc = ((c / 3) | 0) * 3;
+
+    for (let k = 0; k < 9; k++) {
+      const rIdx = r * 9 + k;
+      if (rIdx !== i && grid[rIdx] === val) conflicts.add(i);
+      const cIdx = k * 9 + c;
+      if (cIdx !== i && grid[cIdx] === val) conflicts.add(i);
+    }
+    for (let dr = 0; dr < 3; dr++) {
+      for (let dc = 0; dc < 3; dc++) {
+        const bIdx = (br + dr) * 9 + (bc + dc);
+        if (bIdx !== i && grid[bIdx] === val) conflicts.add(i);
+      }
+    }
+  }
+  return conflicts;
+}
+
+function initBoardDOM() {
+  const table = document.getElementById('play-board');
+  table.innerHTML = '';
+  for (let r = 0; r < 9; r++) {
+    const tr = document.createElement('tr');
+    for (let c = 0; c < 9; c++) {
+      const idx = r * 9 + c;
+      const td = document.createElement('td');
+      td.dataset.idx = idx;
+      td.addEventListener('click', () => onCellClick(idx));
+      tr.appendChild(td);
+    }
+    table.appendChild(tr);
+  }
+
+  const numpad = document.getElementById('numpad-grid');
+  numpad.innerHTML = '';
+  for (let n = 1; n <= 9; n++) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'num-btn';
+    btn.dataset.num = n;
+    btn.innerHTML = `<span>${n}</span><span class="num-rem" id="rem-${n}">残9</span>`;
+    btn.addEventListener('click', () => onNumberInput(n));
+    numpad.appendChild(btn);
+  }
+}
+
+function updatePauseButtonUI() {
+  const btnPause = document.getElementById('btn-pause');
+  btnPause.textContent = gameState.paused ? '再開' : '一時停止';
+  btnPause.disabled = gameState.completed;
+  document.getElementById('pause-overlay').classList.toggle('visible', gameState.paused);
+}
+
+function renderPlayBoard() {
+  const table = document.getElementById('play-board');
+  const cells = table.querySelectorAll('td');
+  const conflicts = gameState.showConflicts ? findConflicts(gameState.grid) : new Set();
+
+  const selIdx = gameState.selected;
+  const selR = selIdx >= 0 ? ((selIdx / 9) | 0) : -1;
+  const selC = selIdx >= 0 ? (selIdx % 9) : -1;
+  const selBox = selIdx >= 0 ? (((selR / 3) | 0) * 3 + ((selC / 3) | 0)) : -1;
+
+  const targetDigit = gameState.lockMode && gameState.lockedDigit
+    ? gameState.lockedDigit
+    : (selIdx >= 0 && gameState.grid[selIdx] !== 0 ? gameState.grid[selIdx] : null);
+
+  let emptyCount = 0;
+  const counts = new Int8Array(10);
+
+  for (let i = 0; i < 81; i++) {
+    const td = cells[i];
+    const val = gameState.grid[i];
+    const isGiven = gameState.puzzle[i] !== 0;
+
+    if (val === 0) {
+      emptyCount++;
+    } else {
+      counts[val]++;
+    }
+
+    td.textContent = val !== 0 ? val : '';
+    td.className = isGiven ? 'given' : (val !== 0 ? 'user-input' : '');
+
+    const r = (i / 9) | 0;
+    const c = i % 9;
+    const box = ((r / 3) | 0) * 3 + ((c / 3) | 0);
+
+    if (selIdx >= 0 && (r === selR || c === selC || box === selBox)) {
+      td.classList.add('peer-highlight');
+    }
+    if (gameState.highlightSame && targetDigit !== null && val === targetDigit) {
+      td.classList.add('same-num');
+    }
+    if (i === selIdx) {
+      td.classList.add('selected');
+    }
+    if (conflicts.has(i)) {
+      td.classList.add('conflict');
+    }
+    if (gameState.wrongHighlights.has(i)) {
+      td.classList.add('wrong-check');
+    }
+  }
+
+  document.getElementById('play-remaining-text').textContent = `残り ${emptyCount} マス`;
+  // BUG-02修正：クリア後はUndo・消去・一時停止を無効化
+  document.getElementById('btn-undo').disabled = gameState.history.length === 0 || gameState.completed;
+  document.getElementById('btn-erase').disabled = gameState.completed;
+  updatePauseButtonUI();
+
+  // 数字キーパッドの残り個数とハイライト更新
+  for (let n = 1; n <= 9; n++) {
+    const rem = 9 - counts[n];
+    const remEl = document.getElementById(`rem-${n}`);
+    remEl.textContent = rem > 0 ? `残${rem}` : '完';
+    const btn = remEl.parentElement;
+    btn.disabled = gameState.completed;
+    btn.classList.toggle('completed-digit', rem <= 0);
+    btn.classList.toggle('active-digit', !gameState.completed && gameState.lockMode && gameState.lockedDigit === n);
+  }
+}
+
+function setCellValue(idx, val) {
+  // BUG-02修正：クリア後は編集不可
+  if (gameState.puzzle[idx] !== 0 || gameState.paused || gameState.completed) return;
+  const prev = gameState.grid[idx];
+  if (prev === val) return;
+
+  gameState.history.push({ idx, prev });
+  gameState.grid[idx] = val;
+  gameState.wrongHighlights.delete(idx);
+  showPlayMessage('', '');
+
+  checkAutoComplete();
+  renderPlayBoard();
+}
+
+function onCellClick(idx) {
+  if (gameState.paused) return;
+  gameState.selected = idx;
+
+  if (!gameState.completed && gameState.lockMode && gameState.lockedDigit !== null && gameState.puzzle[idx] === 0) {
+    const nextVal = gameState.grid[idx] === gameState.lockedDigit ? 0 : gameState.lockedDigit;
+    setCellValue(idx, nextVal);
+  } else {
+    renderPlayBoard();
+  }
+}
+
+function onNumberInput(num) {
+  if (gameState.paused || gameState.completed) return;
+
+  if (gameState.lockMode) {
+    gameState.lockedDigit = (gameState.lockedDigit === num) ? null : num;
+    if (gameState.selected >= 0 && gameState.puzzle[gameState.selected] === 0 && gameState.lockedDigit !== null) {
+      setCellValue(gameState.selected, gameState.lockedDigit);
+      return;
+    }
+    renderPlayBoard();
+    return;
+  }
+
+  if (gameState.selected >= 0) {
+    setCellValue(gameState.selected, num);
+  } else {
+    showPlayMessage('先に入力したいマスを選択してください（連続入力をONにすると数字を先に選べます）。', 'info');
+  }
+}
+
+function checkAutoComplete() {
+  for (let i = 0; i < 81; i++) {
+    if (gameState.grid[i] !== gameState.solution[i]) return;
+  }
+  gameState.completed = true;
+  showPlayMessage(`クリアおめでとうございます！ タイム：${formatTime(gameState.timerSec)}`, 'success');
+}
+
+function startNewPlayGame(diffKey) {
+  const diff = diffKey || document.getElementById('play-diff-select').value;
+  const { puzzle, solution } = generateSudoku(diff);
+
+  gameState.puzzle = puzzle;
+  gameState.solution = solution;
+  gameState.grid = new Int8Array(puzzle);
+  gameState.diff = diff;
+  gameState.selected = -1;
+  gameState.wrongHighlights.clear();
+  gameState.history = [];
+  gameState.timerSec = 0;
+  gameState.paused = false;
+  gameState.completed = false;
+
+  document.getElementById('play-diff-badge').textContent = DIFF_META[diff].label;
+  document.getElementById('play-timer').textContent = '00:00';
+  showPlayMessage('', '');
+
+  renderPlayBoard();
+  // BUG-01修正：ここでは印刷プレビューを上書きしない（印刷直前の beforeprint で同期）
+}
+
+// ボタンイベント（プレイモード）
+document.getElementById('btn-new-game').addEventListener('click', () => {
+  // UX-06改善：入力途中の盤面がある場合のみ確認ダイアログを表示
+  if (!gameState.completed && hasUserProgress()) {
+    if (!window.confirm('現在の入力内容は失われます。新しい問題を開始しますか？')) return;
+  }
+  startNewPlayGame();
+});
+
+document.getElementById('btn-undo').addEventListener('click', () => {
+  // BUG-02修正：クリア後はUndo不可
+  if (gameState.history.length === 0 || gameState.paused || gameState.completed) return;
+  const last = gameState.history.pop();
+  gameState.grid[last.idx] = last.prev;
+  gameState.selected = last.idx;
+  gameState.wrongHighlights.delete(last.idx);
+  renderPlayBoard();
+});
+
+document.getElementById('btn-reset-board').addEventListener('click', () => {
+  if (gameState.paused) return;
+  // UX-06改善：入力途中の盤面がある場合のみ確認し、タイマーもリセット
+  if (hasUserProgress()) {
+    if (!window.confirm('入力をすべて消去して最初からやり直しますか？（タイマーも0に戻ります）')) return;
+  }
+  gameState.grid = new Int8Array(gameState.puzzle);
+  gameState.history = [];
+  gameState.wrongHighlights.clear();
+  gameState.completed = false;
+  gameState.timerSec = 0;
+  document.getElementById('play-timer').textContent = '00:00';
+  showPlayMessage('初期状態に戻しました。', 'info');
+  renderPlayBoard();
+});
+
+document.getElementById('btn-erase').addEventListener('click', () => {
+  if (gameState.selected >= 0 && !gameState.completed) {
+    setCellValue(gameState.selected, 0);
+  }
+});
+
+document.getElementById('btn-lock-mode').addEventListener('click', (e) => {
+  gameState.lockMode = !gameState.lockMode;
+  if (!gameState.lockMode) gameState.lockedDigit = null;
+  e.target.textContent = `連続入力: ${gameState.lockMode ? 'ON' : 'OFF'}`;
+  e.target.classList.toggle('is-on', gameState.lockMode);
+  renderPlayBoard();
+});
+
+document.getElementById('btn-toggle-conflict').addEventListener('click', (e) => {
+  gameState.showConflicts = !gameState.showConflicts;
+  e.target.textContent = `重複エラー赤表示: ${gameState.showConflicts ? 'ON' : 'OFF'}`;
+  e.target.classList.toggle('is-on', gameState.showConflicts);
+  renderPlayBoard();
+});
+
+document.getElementById('btn-toggle-same').addEventListener('click', (e) => {
+  gameState.highlightSame = !gameState.highlightSame;
+  e.target.textContent = `同じ数字の強調: ${gameState.highlightSame ? 'ON' : 'OFF'}`;
+  e.target.classList.toggle('is-on', gameState.highlightSame);
+  renderPlayBoard();
+});
+
+document.getElementById('btn-check').addEventListener('click', () => {
+  if (gameState.paused) return;
+  gameState.wrongHighlights.clear();
+  let wrongCount = 0;
+  let emptyCount = 0;
+
+  for (let i = 0; i < 81; i++) {
+    if (gameState.grid[i] === 0) {
+      emptyCount++;
+    } else if (gameState.grid[i] !== gameState.solution[i]) {
+      gameState.wrongHighlights.add(i);
+      wrongCount++;
+    }
+  }
+
+  if (wrongCount > 0) {
+    showPlayMessage(`現在の入力のうち、${wrongCount} マスに誤りがあります（黄色で表示）。`, 'warn');
+  } else if (emptyCount > 0) {
+    showPlayMessage(`ここまでに入力した数字はすべて正解です！（残り ${emptyCount} マス）`, 'info');
+  } else {
+    gameState.completed = true;
+    showPlayMessage(`全マス正解です！ クリアタイム：${formatTime(gameState.timerSec)}`, 'success');
+  }
+  renderPlayBoard();
+});
+
+document.getElementById('btn-pause').addEventListener('click', () => {
+  if (gameState.completed) return;
+  // UX-06改善：ボタン表記を「一時停止」「再開」でトグル
+  gameState.paused = !gameState.paused;
+  updatePauseButtonUI();
+});
+
+document.getElementById('btn-resume').addEventListener('click', () => {
+  gameState.paused = false;
+  updatePauseButtonUI();
+});
+
+// PCキーボード操作サポート
+document.addEventListener('keydown', (e) => {
+  if (!playView.classList.contains('active') || gameState.paused) return;
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  // BUG-03修正：Alt や Ctrl/Cmd+数字 などのブラウザ標準ショートカットを横取りしない
+  if (e.altKey || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() !== 'z')) return;
+
+  if (e.key >= '1' && e.key <= '9') {
+    e.preventDefault();
+    onNumberInput(parseInt(e.key, 10));
+  } else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') {
+    if (gameState.selected >= 0 && !gameState.completed) {
+      e.preventDefault();
+      setCellValue(gameState.selected, 0);
+    }
+  } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+    e.preventDefault();
+    document.getElementById('btn-undo').click();
+  } else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+    e.preventDefault();
+    if (gameState.selected < 0) {
+      gameState.selected = 0;
+    } else {
+      let r = (gameState.selected / 9) | 0;
+      let c = gameState.selected % 9;
+      if (e.key === 'ArrowUp') r = (r + 8) % 9;
+      if (e.key === 'ArrowDown') r = (r + 1) % 9;
+      if (e.key === 'ArrowLeft') c = (c + 8) % 9;
+      if (e.key === 'ArrowRight') c = (c + 1) % 9;
+      gameState.selected = r * 9 + c;
+    }
+    renderPlayBoard();
+  }
+});
+
+// =========================================================
+// 2. A4印刷モード ロジック（紙メモ欄＋別紙解答付き）
+// =========================================================
+function getDifficultyPlan(mode, totalPuzzles) {
+  const plan = [];
+  for (let i = 0; i < totalPuzzles; i++) {
+    if (mode === 'easy' || mode === 'medium' || mode === 'hard') {
+      plan.push(mode);
+    } else if (mode === 'mix_em') {
+      plan.push(i % 2 === 0 ? 'easy' : 'medium');
+    } else if (mode === 'mix_mh') {
+      plan.push(i % 2 === 0 ? 'medium' : 'hard');
+    } else {
+      const cycle = ['easy', 'medium', 'hard'];
+      plan.push(cycle[i % 3]);
+    }
+  }
+  return plan;
+}
+
+function buildPrintTableHTML(puzzle, solution, isAnswer) {
+  let html = `<table class="sudoku ${isAnswer ? 'answer' : ''}">`;
+  for (let r = 0; r < 9; r++) {
+    html += '<tr>';
+    for (let c = 0; c < 9; c++) {
+      const idx = r * 9 + c;
+      const pVal = puzzle[idx];
+      const sVal = solution[idx];
+      if (!isAnswer) {
+        html += `<td>${pVal !== 0 ? pVal : ''}</td>`;
+      } else {
+        const cls = pVal !== 0 ? 'given' : 'solved';
+        html += `<td class="${cls}">${sVal}</td>`;
+      }
+    }
+    html += '</tr>';
+  }
+  html += '</table>';
+  return html;
+}
+
+function escapeHTML(str) {
+  return str.replace(/[&<>"']/g, m => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[m]));
+}
+
+function renderSheetHTML(items, perPage, isAnswer, title, pageNum, totalPages, serialId) {
+  const safeTitle = escapeHTML(title || 'ナンプレ問題集');
+  const headerTitle = isAnswer ? `${safeTitle}【解答】` : safeTitle;
+  const headerMeta = isAnswer
+    ? `別紙解答（${pageNum} / ${totalPages}）<br>太字：初期数字 ／ 細字：解答`
+    : `シート ${pageNum} / ${totalPages}<br>実施日：____年____月____日`;
+
+  let bodyInner = '';
+
+  if (perPage === 1) {
+    const item = items[0];
+    const dm = DIFF_META[item.diff];
+    bodyInner = `
+      <div class="layout-1">
+        <div class="puzzle-top">
+          <span class="q-num">Q${item.qNum}${isAnswer ? ' 解答' : ''}</span>
+          <span class="badge ${dm.cls}">${dm.label}</span>
+        </div>
+        ${buildPrintTableHTML(item.puzzle, item.solution, isAnswer)}
+        ${!isAnswer ? `
+          <div class="memo-area"><span class="memo-label">メモ・候補整理スペース</span></div>
+          <div class="time-line">所要時間：______ 分 ______ 秒</div>
+        ` : `
+          <div class="memo-area" style="background:none; border-style:dashed; height:45mm;">
+            <span class="memo-label">振り返り・メモ</span>
+          </div>
+        `}
+      </div>
+    `;
+  } else if (perPage === 2) {
+    bodyInner = `<div class="layout-2">` + items.map((item, idx) => {
+      const dm = DIFF_META[item.diff];
+      const dividerCls = (idx === 0 && items.length > 1) ? 'has-divider' : '';
+      return `
+        <div class="puzzle-row ${dividerCls}">
+          ${buildPrintTableHTML(item.puzzle, item.solution, isAnswer)}
+          <div class="side-panel">
+            <div class="puzzle-header">
+              <span class="q-num">Q${item.qNum}${isAnswer ? ' 解答' : ''}</span>
+              <span class="badge ${dm.cls}">${dm.label}</span>
+            </div>
+            <div class="memo-area" ${isAnswer ? 'style="background:none; border-style:dashed;"' : ''}>
+              <span class="memo-label">${isAnswer ? '振り返りメモ' : 'メモ・候補整理スペース'}</span>
+            </div>
+            ${!isAnswer ? '<div class="time-box">所要時間：____ 分 ____ 秒</div>' : ''}
+          </div>
+        </div>
+      `;
+    }).join('') + `</div>`;
+  } else {
+    bodyInner = `<div class="layout-4">` + items.map(item => {
+      const dm = DIFF_META[item.diff];
+      return `
+        <div class="puzzle-box">
+          <div class="puzzle-title">
+            <span>Q${item.qNum}${isAnswer ? ' 解答' : ''}</span>
+            <span class="badge ${dm.cls}">${dm.label}</span>
+          </div>
+          ${buildPrintTableHTML(item.puzzle, item.solution, isAnswer)}
+          ${!isAnswer ? '<div class="memo-line">タイム：　　分　　秒 ／ メモ：</div>' : ''}
+        </div>
+      `;
+    }).join('') + `</div>`;
+  }
+
+  const footerLeft = isAnswer
+    ? `照合ID：${serialId}`
+    : 'ルール：タテ・ヨコ・3×3の太枠内に1〜9の数字を重複なく入れます。';
+  const footerRight = isAnswer
+    ? `解答 ${pageNum}/${totalPages}`
+    : `照合ID：${serialId} ／ 問題 ${pageNum}/${totalPages}`;
+
+  return `
+    <section class="sheet">
+      <header class="sheet-header">
+        <h1>${headerTitle}</h1>
+        <div class="meta">${headerMeta}</div>
+      </header>
+      <div class="sheet-body">${bodyInner}</div>
+      <footer class="sheet-footer">
+        <span>${footerLeft}</span>
+        <span>${footerRight}</span>
+      </footer>
+    </section>
+  `;
+}
+
+function buildPrintSheetsFromPuzzles(puzzles, perPage, answerMode, title, existingSerialId) {
+  const previewEl = document.getElementById('preview-area');
+  const statusEl = document.getElementById('status-text');
+  const totalPuzzles = puzzles.length;
+  const sheetCount = Math.ceil(totalPuzzles / perPage);
+  const serialId = existingSerialId || String(Math.floor(100000 + Math.random() * 900000));
+  const sheetsHTML = [];
+
+  for (let p = 0; p < sheetCount; p++) {
+    const chunk = puzzles.slice(p * perPage, (p + 1) * perPage);
+    sheetsHTML.push(renderSheetHTML(chunk, perPage, false, title, p + 1, sheetCount, serialId));
+  }
+
+  let answerPages = 0;
+  if (answerMode === 'same') {
+    answerPages = sheetCount;
+    for (let p = 0; p < sheetCount; p++) {
+      const chunk = puzzles.slice(p * perPage, (p + 1) * perPage);
+      sheetsHTML.push(renderSheetHTML(chunk, perPage, true, title, p + 1, sheetCount, serialId));
+    }
+  } else if (answerMode === 'compact4') {
+    answerPages = Math.ceil(totalPuzzles / 4);
+    for (let p = 0; p < answerPages; p++) {
+      const chunk = puzzles.slice(p * 4, (p + 1) * 4);
+      sheetsHTML.push(renderSheetHTML(chunk, 4, true, title, p + 1, answerPages, serialId));
+    }
+  }
+
+  previewEl.innerHTML = sheetsHTML.join('');
+  const renderedSheets = previewEl.querySelectorAll('.sheet');
+  renderedSheets.forEach((el, idx) => {
+    if (idx < renderedSheets.length - 1) {
+      el.classList.add('page-break');
+    }
+  });
+
+  const totalPrintPages = sheetCount + answerPages;
+  statusEl.textContent = `準備完了：全${totalPuzzles}問（問題${sheetCount}ページ${answerPages > 0 ? ` ＋ 解答${answerPages}ページ` : ''} ＝ 計${totalPrintPages}ページ）`;
+
+  return serialId;
+}
+
+function restorePrintTabPreview() {
+  if (!printTabState) return;
+  const title = document.getElementById('title-input').value.trim() || 'ナンプレ問題集';
+  buildPrintSheetsFromPuzzles(
+    printTabState.puzzles,
+    printTabState.perPage,
+    printTabState.answerMode,
+    title,
+    printTabState.serialId
+  );
+  isTempPlayPrintActive = false;
+}
+
+// プレイ中の問題を1問大型版（メモ欄＋別紙解答付き）として印刷シートへ反映
+function syncCurrentGameToPrintSheets(isTemporary) {
+  const title = document.getElementById('title-input').value.trim() || 'ナンプレ問題集';
+  const singlePuzzle = [{
+    qNum: 1,
+    diff: gameState.diff,
+    puzzle: new Int8Array(gameState.puzzle),
+    solution: new Int8Array(gameState.solution)
+  }];
+  const serialId = buildPrintSheetsFromPuzzles(singlePuzzle, 1, 'same', title);
+
+  if (isTemporary) {
+    isTempPlayPrintActive = true;
+  } else {
+    printTabState = { puzzles: singlePuzzle, perPage: 1, answerMode: 'same', serialId };
+    isTempPlayPrintActive = false;
+  }
+}
+
+// BUG-01修正：プレイタブ表示中の直接印刷（Ctrl+P）時のみ一時同期し、印刷後に復元
+window.addEventListener('beforeprint', () => {
+  if (playView.classList.contains('active')) {
+    syncCurrentGameToPrintSheets(true);
+  }
+});
+
+window.addEventListener('afterprint', () => {
+  if (isTempPlayPrintActive && printTabState) {
+    restorePrintTabPreview();
+  }
+});
+
+document.getElementById('btn-print-current').addEventListener('click', () => {
+  syncCurrentGameToPrintSheets(true);
+  window.print();
+});
+
+document.getElementById('btn-load-current-to-print').addEventListener('click', () => {
+  document.getElementById('layout-select').value = '1';
+  document.getElementById('sheets-input').value = '1';
+  document.getElementById('answer-mode').value = 'same';
+  syncCurrentGameToPrintSheets(false);
+});
+
+// UX-06改善：ヘッダータイトル変更を即座にプレビューへ反映
+document.getElementById('title-input').addEventListener('input', () => {
+  if (printTabState && !isTempPlayPrintActive) {
+    restorePrintTabPreview();
+  }
+});
+
+let isGeneratingBatch = false;
+
+async function generateBatchPrintSheets() {
+  if (isGeneratingBatch) return;
+  isGeneratingBatch = true;
+
+  const btnGen = document.getElementById('btn-generate');
+  const btnPrint = document.getElementById('btn-print-sheets');
+  const statusEl = document.getElementById('status-text');
+
+  btnGen.disabled = true;
+  btnPrint.disabled = true;
+
+  // BUG-04修正：例外発生時も必ずボタンとフラグを復帰
+  try {
+    const perPage = parseInt(document.getElementById('layout-select').value, 10);
+    const diffMode = document.getElementById('difficulty-select').value;
+    let sheetCount = parseInt(document.getElementById('sheets-input').value, 10);
+    if (isNaN(sheetCount) || sheetCount < 1) sheetCount = 1;
+    if (sheetCount > 10) sheetCount = 10;
+    document.getElementById('sheets-input').value = sheetCount;
+
+    const answerMode = document.getElementById('answer-mode').value;
+    const title = document.getElementById('title-input').value.trim() || 'ナンプレ問題集';
+
+    const totalPuzzles = perPage * sheetCount;
+    const diffPlan = getDifficultyPlan(diffMode, totalPuzzles);
+    const puzzles = [];
+
+    for (let i = 0; i < totalPuzzles; i++) {
+      statusEl.textContent = `唯一解をチェックしながら生成中... (${i + 1} / ${totalPuzzles} 問)`;
+      await new Promise(r => setTimeout(r, 0));
+      const diff = diffPlan[i];
+      const generated = generateSudoku(diff);
+      puzzles.push({
+        qNum: i + 1,
+        diff,
+        puzzle: generated.puzzle,
+        solution: generated.solution
+      });
+    }
+
+    const serialId = buildPrintSheetsFromPuzzles(puzzles, perPage, answerMode, title);
+    printTabState = { puzzles, perPage, answerMode, serialId };
+    isTempPlayPrintActive = false;
+  } catch (err) {
+    console.error(err);
+    statusEl.textContent = '生成中にエラーが発生しました。もう一度お試しください。';
+  } finally {
+    btnGen.disabled = false;
+    btnPrint.disabled = false;
+    isGeneratingBatch = false;
+  }
+}
+
+document.getElementById('btn-generate').addEventListener('click', generateBatchPrintSheets);
+document.getElementById('btn-print-sheets').addEventListener('click', () => window.print());
+
+// 初期化
+initBoardDOM();
+startNewPlayGame('medium');
+startTimer();
+</script>
+</body>
+</html>
